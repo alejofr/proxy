@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Headless Proxy Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .success.active {
+            display: block;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+
+        .info-box h3 {
+            margin-bottom: 10px;
+            color: #1976D2;
+        }
+
+        .info-box ul {
+            margin-left: 20px;
+            color: #555;
+        }
+
+        .info-box li {
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌐 Headless Proxy Viewer</h1>
+            <p>Visualiza sitios web con proxy transparente - Todas las peticiones pasan por el backend</p>
+        </div>
+
+        <div class="content">
+            <div class="info-box">
+                <h3>ℹ️ ¿Cómo funciona?</h3>
+                <ul>
+                    <li>El backend usa Puppeteer para cargar el sitio web</li>
+                    <li>Se inyecta un proxy transparente que intercepta TODAS las peticiones</li>
+                    <li>Todas las peticiones (fetch, XHR, recursos) pasan por el backend</li>
+                    <li>No hay problemas de CORS porque todo pasa por el proxy</li>
+                </ul>
+            </div>
+
+            <div class="error" id="errorMessage"></div>
+            <div class="success" id="successMessage"></div>
+
+            <div class="input-group">
+                <label for="urlInput">URL del sitio web:</label>
+                <input type="url" id="urlInput" placeholder="https://chat.openai.com" value="https://chat.openai.com">
+            </div>
+
+            <div class="button-group">
+                <button class="btn-primary" onclick="loadSite()">🚀 Cargar Sitio con Proxy</button>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Cargando sitio web con proxy transparente...</p>
+                <p style="font-size: 14px; color: #666; margin-top: 10px;">
+                    Esto puede tardar unos segundos mientras se resuelve Cloudflare...
+                </p>
+            </div>
+
+            <div id="resultContainer" style="display: none;">
+                <div class="success">
+                    <strong>✅ Sitio cargado exitosamente</strong>
+                    <p style="margin-top: 10px;">El proxy transparente está activo. Todas las peticiones pasan por el backend.</p>
+                </div>
+                <div style="margin-top: 20px;">
+                    <button class="btn-success" id="openSiteBtn" onclick="openSite()" style="width: 100%;">
+                        🌐 Abrir Sitio en Nueva Ventana
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = window.location.origin;
+        let currentHtmlId = null;
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('active');
+            setTimeout(() => errorDiv.classList.remove('active'), 5000);
+        }
+
+        function showSuccess(message) {
+            const successDiv = document.getElementById('successMessage');
+            successDiv.textContent = message;
+            successDiv.classList.add('active');
+            setTimeout(() => successDiv.classList.remove('active'), 3000);
+        }
+
+        async function loadSite() {
+            const url = document.getElementById('urlInput').value.trim();
+            
+            if (!url) {
+                showError('Por favor, ingresa una URL válida');
+                return;
+            }
+
+            const loading = document.getElementById('loading');
+            const resultContainer = document.getElementById('resultContainer');
+
+
+            loading.classList.add('active');
+            resultContainer.style.display = 'none';
+
+            try {
+                console.log('📡 Cargando sitio con proxy...');
+                
+                const response = await fetch(`${API_URL}/api/load-site`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ url })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Error al cargar el sitio');
+                }
+
+                currentHtmlId = data.htmlId;
+                console.log('✅ Sitio cargado. HTML ID:', currentHtmlId);
+
+                loading.classList.remove('active');
+                resultContainer.style.display = 'block';
+                showSuccess('Sitio cargado con proxy transparente. Todas las peticiones pasan por el backend.');
+
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Error al cargar el sitio: ' + error.message);
+                loading.classList.remove('active');
+            }
+        }
+
+        function openSite() {
+            if (currentHtmlId) {
+                const viewUrl = `${API_URL}/view/${currentHtmlId}`;
+                console.log('🌐 Abriendo sitio:', viewUrl);
+                window.open(viewUrl, '_blank');
+            } else {
+                showError('No hay un sitio cargado. Por favor, carga un sitio primero.');
+            }
+        }
+
+        // Permitir Enter para enviar
+        document.getElementById('urlInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                loadSite();
+            }
+        });
+    </script>
+</body>
+</html>
+

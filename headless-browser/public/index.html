@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    <title>Headless Browser Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .optimizations {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+        }
+
+        .optimizations h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 10px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: auto;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .preview-container {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            overflow: hidden;
+            min-height: 600px;
+            background: white;
+        }
+
+        .preview-frame {
+            width: 100%;
+            min-height: 600px;
+            border: none;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .success.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌐 Headless Browser Viewer</h1>
+            <p>Visualiza cualquier sitio web sin problemas de CORS usando Puppeteer</p>
+        </div>
+
+        <div class="content">
+            <div class="error" id="errorMessage"></div>
+            <div class="success" id="successMessage"></div>
+
+            <div class="input-group">
+                <label for="urlInput">URL del sitio web:</label>
+                <input type="url" id="urlInput" placeholder="https://ejemplo.com" value="https://www.google.com">
+            </div>
+
+            <div class="optimizations">
+                <h3>⚙️ Optimizaciones (Opcional)</h3>
+                <div class="checkbox-group">
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="removeAds" value="removeAds">
+                        <label for="removeAds">Remover anuncios</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="removeCookies" value="removeCookies">
+                        <label for="removeCookies">Remover banners de cookies</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="darkMode" value="darkMode">
+                        <label for="darkMode">Modo oscuro</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="optimizeImages" value="optimizeImages">
+                        <label for="optimizeImages">Optimizar imágenes</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button class="btn-primary" onclick="viewSite()">👁️ Visualizar Sitio</button>
+                <button class="btn-secondary" onclick="takeScreenshot()">📸 Capturar Screenshot</button>
+            </div>
+
+            <div style="display: none; margin-bottom: 15px;" id="openInNewWindow">
+                <button class="btn-primary" style="width: 100%; background: #28a745;">
+                    🚀 Abrir en Nueva Ventana
+                </button>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Cargando sitio web...</p>
+            </div>
+
+            <div class="preview-container" id="previewContainer" style="display: none;">
+                <iframe class="preview-frame" id="previewFrame" sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-top-navigation allow-popups-to-escape-sandbox"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = window.location.origin;
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('active');
+            setTimeout(() => errorDiv.classList.remove('active'), 5000);
+        }
+
+        function showSuccess(message) {
+            const successDiv = document.getElementById('successMessage');
+            successDiv.textContent = message;
+            successDiv.classList.add('active');
+            setTimeout(() => successDiv.classList.remove('active'), 3000);
+        }
+
+        function getOptimizations() {
+            const optimizations = {
+                removeElements: [],
+                modifyStyles: [],
+                injectCSS: '',
+                modifyAttributes: []
+            };
+
+            if (document.getElementById('removeAds').checked) {
+                optimizations.removeElements.push('iframe[src*="ads"]', '.ad', '[class*="advertisement"]', '[id*="ad"]');
+            }
+
+            if (document.getElementById('removeCookies').checked) {
+                optimizations.removeElements.push('[class*="cookie"]', '[id*="cookie"]', '[class*="consent"]', '[id*="consent"]');
+            }
+
+            if (document.getElementById('darkMode').checked) {
+                optimizations.injectCSS = `
+                    body {
+                        background-color: #1a1a1a !important;
+                        color: #e0e0e0 !important;
+                    }
+                    * {
+                        background-color: inherit !important;
+                        color: inherit !important;
+                    }
+                `;
+            }
+
+            if (document.getElementById('optimizeImages').checked) {
+                optimizations.modifyAttributes.push({
+                    selector: 'img',
+                    attributes: {
+                        loading: 'lazy',
+                        decoding: 'async'
+                    }
+                });
+            }
+
+            return optimizations;
+        }
+
+        async function viewSite() {
+            const url = document.getElementById('urlInput').value.trim();
+            
+            if (!url) {
+                showError('Por favor, ingresa una URL válida');
+                return;
+            }
+
+            const loading = document.getElementById('loading');
+            const previewContainer = document.getElementById('previewContainer');
+            const previewFrame = document.getElementById('previewFrame');
+
+            loading.classList.add('active');
+            previewContainer.style.display = 'none';
+
+            try {
+                const optimizations = getOptimizations();
+                
+                const response = await fetch(`${API_URL}/api/view-site`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ url, optimizations })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Error al cargar el sitio');
+                }
+
+                // Usar la ruta directa /view/ en lugar de /api/view/ para mejor compatibilidad
+                if (data.htmlId) {
+                    const viewUrl = `${API_URL}/view/${data.htmlId}`;
+                    previewFrame.src = viewUrl;
+                    
+                    // También mostrar un botón para abrir en nueva ventana
+                    const openInNewWindowBtn = document.getElementById('openInNewWindow');
+                    if (openInNewWindowBtn) {
+                        openInNewWindowBtn.style.display = 'block';
+                        openInNewWindowBtn.onclick = () => {
+                            window.open(viewUrl, '_blank');
+                        };
+                    }
+                } else {
+                    // Fallback: usar srcdoc si htmlId no está disponible
+                    previewFrame.srcdoc = data.html || '';
+                }
+
+                previewContainer.style.display = 'block';
+                showSuccess('Sitio web cargado correctamente. Puedes abrirlo en una nueva ventana usando el botón de abajo.');
+
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Error al cargar el sitio: ' + error.message);
+            } finally {
+                loading.classList.remove('active');
+            }
+        }
+
+        async function takeScreenshot() {
+            const url = document.getElementById('urlInput').value.trim();
+            
+            if (!url) {
+                showError('Por favor, ingresa una URL válida');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/api/screenshot`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ url, width: 1920, height: 1080 })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Error al tomar screenshot');
+                }
+
+                const blob = await response.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                
+                // Abrir screenshot en nueva ventana
+                const newWindow = window.open();
+                newWindow.document.write(`<img src="${blobUrl}" style="max-width: 100%; height: auto;">`);
+                
+                showSuccess('Screenshot capturado correctamente');
+
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Error al tomar screenshot: ' + error.message);
+            }
+        }
+
+        // Permitir Enter para enviar
+        document.getElementById('urlInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                viewSite();
+            }
+        });
+    </script>
+</body>
+</html>
+

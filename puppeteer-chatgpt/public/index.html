@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Puppeteer ChatGPT</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        button {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .status.active {
+            display: block;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+
+        .info-box h3 {
+            margin-bottom: 10px;
+            color: #1976D2;
+        }
+
+        .info-box ul {
+            margin-left: 20px;
+            color: #555;
+        }
+
+        .info-box li {
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Puppeteer ChatGPT</h1>
+            <p>Controla ChatGPT con Puppeteer</p>
+        </div>
+
+        <div class="content">
+            <div class="info-box">
+                <h3>ℹ️ ¿Cómo funciona?</h3>
+                <ul>
+                    <li>Este proyecto abre ChatGPT usando Puppeteer</li>
+                    <li>El navegador se mantiene abierto mientras el servidor esté corriendo</li>
+                    <li>Puedes ver el HTML, tomar screenshots y controlar el navegador</li>
+                </ul>
+            </div>
+
+            <div class="button-group">
+                <button class="btn-primary" onclick="openChatGPT()">
+                    🚀 Abrir ChatGPT
+                </button>
+                
+                <button class="btn-success" onclick="getHTML()">
+                    📄 Ver HTML
+                </button>
+                
+                <button class="btn-secondary" onclick="takeScreenshot()">
+                    📸 Tomar Screenshot
+                </button>
+                
+                <button class="btn-danger" onclick="closeBrowser()">
+                    🛑 Cerrar Navegador
+                </button>
+            </div>
+
+            <div id="status" class="status"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = window.location.origin;
+
+        function showStatus(message, type = 'success') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status active ${type}`;
+            setTimeout(() => {
+                statusDiv.classList.remove('active');
+            }, 5000);
+        }
+
+        async function openChatGPT() {
+            try {
+                showStatus('Abriendo ChatGPT...', 'success');
+                const response = await fetch(`${API_URL}/open`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    showStatus('✅ ChatGPT abierto en el navegador de Puppeteer', 'success');
+                } else {
+                    showStatus('❌ Error: ' + data.error, 'error');
+                }
+            } catch (error) {
+                showStatus('❌ Error: ' + error.message, 'error');
+            }
+        }
+
+        async function getHTML() {
+            try {
+                showStatus('Obteniendo HTML...', 'success');
+                window.open(`${API_URL}/html`, '_blank');
+                showStatus('✅ HTML abierto en nueva ventana', 'success');
+            } catch (error) {
+                showStatus('❌ Error: ' + error.message, 'error');
+            }
+        }
+
+        async function takeScreenshot() {
+            try {
+                showStatus('Tomando screenshot...', 'success');
+                window.open(`${API_URL}/screenshot`, '_blank');
+                showStatus('✅ Screenshot abierto en nueva ventana', 'success');
+            } catch (error) {
+                showStatus('❌ Error: ' + error.message, 'error');
+            }
+        }
+
+        async function closeBrowser() {
+            if (!confirm('¿Estás seguro de que quieres cerrar el navegador?')) {
+                return;
+            }
+            
+            try {
+                showStatus('Cerrando navegador...', 'success');
+                const response = await fetch(`${API_URL}/close`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    showStatus('✅ Navegador cerrado', 'success');
+                } else {
+                    showStatus('❌ Error: ' + data.error, 'error');
+                }
+            } catch (error) {
+                showStatus('❌ Error: ' + error.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
+
+
+

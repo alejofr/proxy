@@ -1,0 +1,8 @@
+headless-browser/node_modules
+headless-browser/package-lock.json
+
+headless-proxy/node_modules
+headless-proxy/package-lock.json
+
+puppeteer-chatgpt/node_modules
+puppeteer-chatgpt/package-lock.json

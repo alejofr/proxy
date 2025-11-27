@@ -1,0 +1,26 @@
+{
+  "name": "puppeteer-chatgpt",
+  "version": "1.0.0",
+  "description": "Proyecto simple para abrir ChatGPT con Puppeteer",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "keywords": [
+    "puppeteer",
+    "chatgpt"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.18.2",
+    "puppeteer": "^21.5.2",
+    "puppeteer-extra": "^3.3.6",
+    "puppeteer-extra-plugin-stealth": "^2.11.2"
+  },
+  "devDependencies": {
+    "@cloudflare/puppeteer": "^1.0.4",
+    "nodemon": "^3.0.2"
+  }
+}
